@@ -1,0 +1,527 @@
+<!DOCTYPE html> 
+
+<html lang="en"> 
+
+<head> 
+
+    <meta charset="UTF-8"> 
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+
+    <title>Master Stopwatch & Timer</title> 
+
+    <style> 
+
+        :root { --bg: #f2f2f7; --accent: #007aff; --card: #ffffff; --text: #1c1c1e; --border: #c6c6c8; } 
+
+         
+
+        body.spring { --bg: #dcfce7; --accent: #16a34a; --card: #f0fdf4; --text: #14532d; --e: '🌸🌼🌱🌷'; } 
+
+        body.summer { --bg: #fef9c3; --accent: #ca8a04; --card: #fefce8; --text: #713f12; --e: '☀️🌻🏖️🌊'; } 
+
+        body.fall { --bg: #ffedd5; --accent: #ea580c; --card: #fff7ed; --text: #7c2d12; --e: '🍂🍁🍎🎃'; } 
+
+        body.winter { --bg: #dbeafe; --accent: #2563eb; --card: #eff6ff; --text: #1e3a8a; --e: '❄️☃️🧣🧊'; } 
+
+        body.dark { --bg: #000000; --accent: #0a84ff; --card: #1c1c1e; --text: #ffffff; --border: #38383a; --e: '🌙⭐✨🌑'; } 
+
+ 
+
+        body { font-family: sans-serif; background: var(--bg); color: var(--text); margin: 0; overflow: hidden; height: 100vh; transition: 0.5s; } 
+
+         
+
+        #emoji-border { position: fixed; inset: 0; pointer-events: none; z-index: 0; display: none; overflow: hidden; } 
+
+        body.emojis-on #emoji-border { display: block; } 
+
+        .edge-emoji { position: absolute; font-size: 24px; line-height: 1; } 
+
+ 
+
+        .card {  
+
+            position: absolute; background: var(--card); border: 1px solid var(--border); 
+
+            border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+
+            min-width: 280px; min-height: 280px; display: flex; flex-direction: column; 
+
+            z-index: 10; overflow: hidden; resize: both; 
+
+        } 
+
+        .card.minimized { min-height: 45px !important; height: 45px !important; resize: none; } 
+
+        .card.minimized .content { display: none; } 
+
+ 
+
+        .handle { background: rgba(0,0,0,0.05); padding: 10px; cursor: move; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); flex-shrink: 0; } 
+
+        .name-label { font-size: 0.9rem; font-weight: bold; border: none; background: transparent; color: inherit; width: 50%; } 
+
+        .win-btn { cursor: pointer; opacity: 0.6; padding: 0 5px; font-size: 1.2rem; } 
+
+ 
+
+        .content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px; overflow: hidden; } 
+
+        .display { font-family: monospace; font-weight: bold; text-align: center; width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; font-size: min(18vw, 18vh); } 
+
+ 
+
+        /* Lap List Styling */ 
+
+        .lap-container { width: 100%; max-height: 80px; overflow-y: auto; font-family: monospace; font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: 5px; padding: 5px; text-align: left; } 
+
+ 
+
+        body.global-circular .display { border: 6px solid var(--accent); border-radius: 50%; width: 95%; aspect-ratio: 1; margin: auto; } 
+
+ 
+
+        .timer-inputs.hidden { display: none; } 
+
+        .timer-inputs input { width: 50px; background: transparent; color: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 5px; } 
+
+ 
+
+        .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; justify-content: center; } 
+
+        .btn { border: none; border-radius: 20px; padding: 8px 18px; cursor: pointer; font-weight: bold; background: var(--accent); color: white; font-size: 0.8rem; } 
+
+        .btn-reset { background: rgba(142, 142, 147, 0.3); color: var(--text); } 
+
+ 
+
+        /* Sidebar with Scroll Support */ 
+
+        #settings-panel { position: fixed; left: -320px; top: 0; width: 280px; height: 100%; background: var(--card); border-right: 1px solid var(--border); transition: 0.3s; z-index: 1000; box-shadow: 2px 0 10px rgba(0,0,0,0.2); display: flex; flex-direction: column; } 
+
+        #settings-panel.open { left: 0; } 
+
+        .panel-scroll { overflow-y: auto; flex: 1; padding: 15px; scrollbar-width: thin; } 
+
+ 
+
+        .settings-toggle { position: fixed; left: 35px; bottom: 35px; width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: white; border: none; cursor: pointer; z-index: 1001; font-size: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); } 
+
+        .settings-toggle.hidden { opacity: 0; pointer-events: none; } 
+
+         
+
+        .collapse-bar { background: rgba(0,0,0,0.05); padding: 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-weight: bold; display: flex; justify-content: space-between; } 
+
+        .collapse-content { display: none; padding: 5px 0; } 
+
+        .collapse-content.active { display: block; } 
+
+        .set-btn { width: 100%; padding: 12px; margin: 4px 0; border: none; background: rgba(0,0,0,0.03); color: var(--text); cursor: pointer; border-radius: 10px; text-align: left; } 
+
+    </style> 
+
+</head> 
+
+<body class="spring"> 
+
+ 
+
+    <div id="emoji-border"></div> 
+
+    <header><h1 style="position: absolute; width: 100%; text-align: center; top: 50px; pointer-events: none; font-size: 2.2rem; font-weight: 800; opacity: 0.9;">Master Stopwatch & Timer</h1></header> 
+
+ 
+
+    <button id="gear" class="settings-toggle" onclick="togglePanel(true)">⚙️</button> 
+
+ 
+
+    <div id="settings-panel"> 
+
+        <div style="text-align:right; padding:15px; cursor:pointer; font-size: 1.5rem;" onclick="togglePanel(false)">✕</div> 
+
+        <div class="panel-scroll"> 
+
+            <div class="collapse-bar" onclick="toggleCollapse('items-ctrl')">📦 Tools <span>▼</span></div> 
+
+            <div id="items-ctrl" class="collapse-content active"> 
+
+                <button class="set-btn" onclick="addTool('stopwatch')">➕ Add Stopwatch</button> 
+
+                <button class="set-btn" onclick="addTool('timer')">➕ Add Timer</button> 
+
+            </div> 
+
+             
+
+            <div class="collapse-bar" onclick="toggleCollapse('pip-ctrl')">📺 PiP Settings <span>▼</span></div> 
+
+            <div id="pip-ctrl" class="collapse-content active"> 
+
+                <button class="set-btn" id="pip-emoji-btn" onclick="togglePipEmojis()" style="background: var(--accent); color: white;">✨ PiP Emojis: OFF</button> 
+
+                <p style="font-size: 0.7rem; opacity: 0.6; padding: 5px;">Note: Laps are hidden in PiP mode to save space.</p> 
+
+            </div> 
+
+ 
+
+            <div class="collapse-bar" onclick="toggleCollapse('theme-ctrl')">🌈 Themes <span>▼</span></div> 
+
+            <div id="theme-ctrl" class="collapse-content active"> 
+
+                <button class="set-btn" onclick="toggleEmojis()" style="background: var(--accent); color: white; margin-bottom: 10px;">🌸 Toggle Emoji Wreath</button> 
+
+                <button class="set-btn" onclick="setTheme('spring')">🌸 Spring</button> 
+
+                <button class="set-btn" onclick="setTheme('summer')">🏖️ Summer</button> 
+
+                <button class="set-btn" onclick="setTheme('fall')">🍂 Fall</button> 
+
+                <button class="set-btn" onclick="setTheme('winter')">❄️ Winter</button> 
+
+                <button class="set-btn" onclick="setTheme('dark')">🌙 Dark Mode</button> 
+
+            </div> 
+
+ 
+
+            <!-- Clear Workspace at the bottom of the scroll --> 
+
+            <div style="margin-top: 40px; padding-top: 20px; border-top: 1px dashed var(--border);"> 
+
+                <button class="set-btn" onclick="clearWorkspace()" style="background:#ff3b30; color:white; font-weight: bold; text-align: center;">🗑️ CLEAR WORKSPACE</button> 
+
+            </div> 
+
+        </div> 
+
+    </div> 
+
+ 
+
+    <div id="workspace"></div> 
+
+    <video id="pipVideo" playsinline muted style="display:none;"></video> 
+
+    <canvas id="pipCanvas" width="800" height="240" style="display:none;"></canvas> 
+
+ 
+
+    <script> 
+
+        let toolData = {}; 
+
+        let activePipId = null; 
+
+        let pipEmojisOn = false; 
+
+ 
+
+        function togglePanel(open) { 
+
+            document.getElementById('settings-panel').classList.toggle('open', open); 
+
+            document.getElementById('gear').classList.toggle('hidden', open); 
+
+        } 
+
+ 
+
+        function toggleCollapse(id) { document.getElementById(id).classList.toggle('active'); } 
+
+ 
+
+        function toggleEmojis() { document.body.classList.toggle('emojis-on'); updateEmojiBorder(); } 
+
+ 
+
+        function togglePipEmojis() { 
+
+            pipEmojisOn = !pipEmojisOn; 
+
+            document.getElementById('pip-emoji-btn').innerText = `✨ PiP Emojis: ${pipEmojisOn ? 'ON' : 'OFF'}`; 
+
+        } 
+
+ 
+
+        function clearWorkspace() { 
+
+            if(confirm("⚠️ WARNING: This will delete ALL active stopwatches and timers. Are you sure?")) { 
+
+                location.reload(); 
+
+            } 
+
+        } 
+
+ 
+
+        function updateEmojiBorder() { 
+
+            const layer = document.getElementById('emoji-border'); layer.innerHTML = ''; 
+
+            if(!document.body.classList.contains('emojis-on')) return; 
+
+            const p = getComputedStyle(document.body).getPropertyValue('--e').trim().replace(/['"]/g, '').split(''); 
+
+            const size = 32, w = window.innerWidth, h = window.innerHeight; 
+
+            for(let x=0; x<=w; x+=size) { addE(x,0,p); addE(x,h-size,p); } 
+
+            for(let y=size; y<h-size; y+=size) { addE(0,y,p); addE(w-size,y,p); } 
+
+        } 
+
+        function addE(x,y,p){ 
+
+            const d = document.createElement('div'); d.className='edge-emoji'; 
+
+            d.innerText = p[Math.floor(Math.random()*p.length)]; 
+
+            d.style.left=x+'px'; d.style.top=y+'px'; document.getElementById('emoji-border').appendChild(d); 
+
+        } 
+
+ 
+
+        function addTool(type) { 
+
+            const id = Date.now(); 
+
+            const card = document.createElement('div'); 
+
+            card.className = 'card'; card.id = `card-${id}`; 
+
+            card.style.left = '150px'; card.style.top = '150px'; 
+
+            card.innerHTML = ` 
+
+                <div class="handle" onmousedown="dragStart(event, ${id})"><input type="text" class="name-label" value="New ${type}"><div class="win-ctrls"><span class="win-btn" title="PiP" onclick="startPiP(${id})">📺</span><span class="win-btn" onclick="document.getElementById('card-${id}').classList.toggle('minimized')">_</span><span class="win-btn" style="color:red;" onclick="removeTool(${id})">✕</span></div></div> 
+
+                <div class="content"> 
+
+                    <div class="display" id="display-${id}">${type==='stopwatch'?'00:00.00':'05:00'}</div> 
+
+                    ${type==='timer' ? `<div id="inputs-${id}" class="timer-inputs"><input type="number" id="m-${id}" value="5">m <input type="number" id="s-${id}" value="0">s</div>`:''} 
+
+                    <div id="laps-${id}" class="lap-container" style="display:none"></div> 
+
+                    <div class="btn-row"> 
+
+                        <button class="btn btn-reset" onclick="reset(${id})">Reset</button> 
+
+                        ${type==='stopwatch' ? `<button class="btn" style="background:#5856d6" onclick="addLap(${id})">Lap</button>` : ''} 
+
+                        <button class="btn btn-start" id="btn-${id}" onclick="toggle(${id})">Start</button> 
+
+                    </div> 
+
+                </div>`; 
+
+            document.getElementById('workspace').appendChild(card); 
+
+            toolData[id] = { running: false, elapsed: 0, type: type, laps: [] }; 
+
+        } 
+
+ 
+
+        function addLap(id) { 
+
+            const d = toolData[id]; 
+
+            if(!d.running && d.elapsed === 0) return; 
+
+            const time = document.getElementById(`display-${id}`).innerText; 
+
+            d.laps.unshift(time); 
+
+            const list = document.getElementById(`laps-${id}`); 
+
+            list.style.display = 'block'; 
+
+            list.innerHTML = d.laps.map((l, i) => `<div>Lap ${d.laps.length - i}: ${l}</div>`).join(''); 
+
+        } 
+
+ 
+
+        async function startPiP(id) { 
+
+            const canvas = document.getElementById('pipCanvas'); 
+
+            const video = document.getElementById('pipVideo'); 
+
+            const ctx = canvas.getContext('2d'); 
+
+            activePipId = id; 
+
+            video.srcObject = canvas.captureStream(30); 
+
+ 
+
+            const drawPiP = () => { 
+
+                if (activePipId !== id) return; 
+
+                const themeBg = getComputedStyle(document.body).getPropertyValue('--bg'); 
+
+                const themeText = getComputedStyle(document.body).getPropertyValue('--text'); 
+
+                const p = getComputedStyle(document.body).getPropertyValue('--e').trim().replace(/['"]/g, '').split(''); 
+
+                 
+
+                ctx.fillStyle = themeBg;  
+
+                ctx.fillRect(0,0,canvas.width,canvas.height); 
+
+ 
+
+                if (pipEmojisOn) { 
+
+                    ctx.font = '40px sans-serif'; 
+
+                    for(let i=0; i<12; i++) { 
+
+                        const time = Date.now() / 1200; 
+
+                        const x = (i * 100 + time * 150) % canvas.width; 
+
+                        const y = Math.sin(time + i) * 80 + (canvas.height/2); 
+
+                        ctx.fillText(p[i % p.length], x, y); 
+
+                    } 
+
+                } 
+
+ 
+
+                ctx.fillStyle = themeText;  
+
+                ctx.font = 'bold 180px monospace'; // Massive time 
+
+                ctx.textAlign = 'center'; 
+
+                ctx.textBaseline = 'middle'; 
+
+                // ONLY show time, muting the laps for PiP 
+
+                ctx.fillText(document.getElementById(`display-${id}`).innerText, canvas.width/2, canvas.height/2); 
+
+                requestAnimationFrame(drawPiP); 
+
+            }; 
+
+            drawPiP(); 
+
+            try { await video.play(); await video.requestPictureInPicture(); } catch (err) { alert("Click once before PiP!"); } 
+
+        } 
+
+ 
+
+        let activeEl=null, offsetX, offsetY; 
+
+        function dragStart(e, id) { 
+
+            if(e.target.tagName==='INPUT' || e.target.classList.contains('win-btn')) return; 
+
+            activeEl = document.getElementById(`card-${id}`); 
+
+            offsetX = e.clientX - activeEl.offsetLeft; offsetY = e.clientY - activeEl.offsetTop; 
+
+            document.onmousemove = (ev) => { activeEl.style.left = (ev.clientX - offsetX) + 'px'; activeEl.style.top = (ev.clientY - offsetY) + 'px'; }; 
+
+            document.onmouseup = () => document.onmousemove = null; 
+
+        } 
+
+ 
+
+        function toggle(id) { 
+
+            const d = toolData[id]; const btn = document.getElementById(`btn-${id}`); 
+
+            if (d.running) { clearInterval(d.timer); if (d.type === 'stopwatch') d.elapsed += Date.now() - d.start; btn.innerText = "Start"; 
+
+            } else { if(d.type==='timer') document.getElementById(`inputs-${id}`).classList.add('hidden'); 
+
+                d.start = Date.now(); d.timer = setInterval(() => { 
+
+                    let ms = d.type==='stopwatch' ? d.elapsed+(Date.now()-d.start) : ((parseInt(document.getElementById(`m-${id}`).value)||0)*60000 + (parseInt(document.getElementById(`s-${id}`).value)||0)*1000) - (Date.now()-d.start); 
+
+                    if(ms <= 0 && d.type==='timer') { reset(id); alert("Finished!"); return; } 
+
+                    document.getElementById(`display-${id}`).innerText = format(ms, d.type==='stopwatch'); 
+
+                }, 50); btn.innerText = "Stop"; 
+
+            } 
+
+            d.running = !d.running; 
+
+        } 
+
+ 
+
+        function reset(id) { 
+
+            const d = toolData[id]; clearInterval(d.timer); d.running = false; d.elapsed = 0; d.laps = []; 
+
+            if(d.type==='timer') document.getElementById(`inputs-${id}`).classList.remove('hidden'); 
+
+            document.getElementById(`laps-${id}`).style.display = 'none'; 
+
+            document.getElementById(`btn-${id}`).innerText = "Start"; 
+
+            document.getElementById(`display-${id}`).innerText = d.type === 'stopwatch' ? "00:00.00" : "05:00"; 
+
+        } 
+
+ 
+
+        function format(ms, isSw) { 
+
+            const absMs = Math.max(0, ms); 
+
+            const m = Math.floor(absMs/60000).toString().padStart(2,'0'), s = Math.floor((absMs%60000)/1000).toString().padStart(2,'0'), c = Math.floor((absMs%1000)/10).toString().padStart(2,'0'); 
+
+            return isSw ? `${m}:${s}.${c}` : `${m}:${s}`; 
+
+        } 
+
+ 
+
+        function setTheme(t) {  
+
+            const hasE = document.body.classList.contains('emojis-on'); document.body.className = t;  
+
+            if(hasE) { document.body.classList.add('emojis-on'); updateEmojiBorder(); } 
+
+        } 
+
+ 
+
+        function removeTool(id) {  
+
+            clearInterval(toolData[id].timer);  
+
+            document.getElementById(`card-${id}`).remove();  
+
+            if (activePipId === id && document.pictureInPictureElement) document.exitPictureInPicture(); 
+
+        } 
+
+        window.onresize = updateEmojiBorder; setTheme('spring'); addTool('stopwatch'); 
+
+    </script> 
+
+</body> 
+
+</html> 
